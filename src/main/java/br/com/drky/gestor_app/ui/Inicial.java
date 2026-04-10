@@ -76,22 +76,24 @@ public class Inicial extends Container {
 				pb.messageFont = Fonts.latoBoldPlus4;
 				pb.titleFont = Fonts.latoBoldPlus4;
 				pb.popupNonBlocking();
-				
+
 				new Thread() {
-					
+
 					@Override
 					public void run() {
-							
+
 						Integer status = service.sincronizarClientes();
 						pb.unpop();
-						
+
 						MainWindow.getMainWindow().runOnMainThread(new Runnable() {
-							
+
 							@Override
 							public void run() {
-								
-								MessageBox mb = new MessageBox("Info", status == 0 ? "Clientes sincronizados com sucesso!!"
-										: status == 1 ? "Todos os registros estão sincronizados" : "Servidor indisponivel no momento");
+
+								MessageBox mb = new MessageBox("Info",
+										status == 0 ? "Clientes sincronizados com sucesso!!"
+												: status == 1 ? "Todos os registros estão sincronizados"
+														: "Servidor indisponivel no momento");
 								mb.messageFont = Fonts.latoBoldPlus4;
 								mb.titleFont = Fonts.latoBoldPlus4;
 								mb.buttonsFont = Fonts.latoBoldPlus4;
@@ -127,7 +129,8 @@ public class Inicial extends Container {
 					return;
 				}
 				Cliente c = clientes.get(idx);
-				MainWindow.getMainWindow().swap(new Editar(c.getCodigo()));
+				Editar editar = new Editar(c.getCodigo());
+				MainWindow.getMainWindow().swap(editar);
 			}
 		});
 

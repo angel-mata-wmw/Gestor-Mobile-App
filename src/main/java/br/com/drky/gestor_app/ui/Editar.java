@@ -25,13 +25,13 @@ public class Editar extends Container {
 
 	private Integer id;
 	private Cliente cliente = null;
-	
+
 	public Editar(Integer id) {
 		this.id = id;
 	}
 
 	private ClienteDAO dao = new ClienteDAO();
-	
+
 	private Container back;
 	private Label lbNome = new Label("Nome Completo", CENTER);
 	private Edit nome = new Edit();
@@ -42,7 +42,7 @@ public class Editar extends Container {
 	private Edit cpf = new Edit();
 	private Label lbCnpj = new Label("CNPJ", CENTER);
 	private Edit cnpj = new Edit();
-	
+
 	private Label lbTelefone = new Label("Telefone", CENTER);
 	private Edit telefone = new Edit();
 	private Label lbEmail = new Label("E-mail", CENTER);
@@ -90,7 +90,7 @@ public class Editar extends Container {
 		lbl.transparentBackground = true;
 		lbl.setForeColor(Colors.WHITE);
 		cont.add(lbl, CENTER, TOP + 20);
-		
+
 		this.cliente = dao.buscaClientePorId(this.id);
 
 		try {
@@ -104,8 +104,8 @@ public class Editar extends Container {
 			nome.captionColor = Color.WHITE;
 			nome.setForeColor(Color.WHITE);
 
-			 cont.add(lbNome, LEFT + 75, AFTER + 50);
-			    cont.add(nome, LEFT + 75, AFTER, PARENTSIZE + 80, PARENTSIZE + 6);
+			cont.add(lbNome, LEFT + 75, AFTER + 50);
+			cont.add(nome, LEFT + 75, AFTER, PARENTSIZE + 80, PARENTSIZE + 6);
 		} catch (Exception e) {
 			MessageBox.showException(e, true);
 		}
@@ -124,23 +124,23 @@ public class Editar extends Container {
 			tipoCb.setBorderStyle(BORDER_ROUNDED);
 
 			tipoCb.addPressListener(new PressListener() {
-				
+
 				@Override
 				public void controlPressed(ControlEvent e) {
 					int index = tipoCb.getSelectedIndex();
-			        boolean isFisica = (index == 0);
+					boolean isFisica = (index == 0);
 
-			        lbCpf.setVisible(isFisica);
-			        cpf.setVisible(isFisica);
-			        
-			        lbCnpj.setVisible(!isFisica);
-			        cnpj.setVisible(!isFisica);
-					repaintNow(); 
+					lbCpf.setVisible(isFisica);
+					cpf.setVisible(isFisica);
+
+					lbCnpj.setVisible(!isFisica);
+					cnpj.setVisible(!isFisica);
+					repaintNow();
 				}
 			});
-			
+
 			cont.add(lbTipo, LEFT + 75, AFTER + 20);
-		    cont.add(tipoCb, LEFT + 75, AFTER, PARENTSIZE + 80, PARENTSIZE + 6);
+			cont.add(tipoCb, LEFT + 75, AFTER, PARENTSIZE + 80, PARENTSIZE + 6);
 		} catch (Exception e) {
 			MessageBox.showException(e, true);
 		}
@@ -161,13 +161,14 @@ public class Editar extends Container {
 			cpf.setMode(Edit.NORMAL, true);
 			cpf.captionColor = Color.WHITE;
 			cpf.setForeColor(Color.WHITE);
-			
-			cont.add(lbCpf, LEFT + 75, AFTER + 20);
-		    cont.add(cpf, LEFT + 75, AFTER, PARENTSIZE + 80, PARENTSIZE + 6);
+
+			cont.add(lbCpf, LEFT + 75, AFTER + 20, PREFERRED, PREFERRED);
+			cont.add(lbCnpj, SAME, SAME, SAME + 35, SAME);
+			cont.add(cpf, LEFT + 75, AFTER, PARENTSIZE + 80, PARENTSIZE + 6);
 		} catch (Exception e) {
 			MessageBox.showException(e, true);
 		}
-		
+
 		try {
 
 			lbCnpj.setVisible(false);
@@ -185,8 +186,7 @@ public class Editar extends Container {
 			cnpj.captionColor = Color.WHITE;
 			cnpj.setForeColor(Color.WHITE);
 
-			cont.add(lbCnpj, LEFT + 75, AFTER + 20);
-		    cont.add(cnpj, SAME, SAME, SAME, SAME);
+			cont.add(cnpj, SAME, SAME, SAME, SAME);
 		} catch (Exception e) {
 			MessageBox.showException(e, true);
 		}
@@ -205,8 +205,8 @@ public class Editar extends Container {
 			telefone.captionColor = Color.WHITE;
 			telefone.setForeColor(Color.WHITE);
 
-			 cont.add(lbTelefone, LEFT + 75, AFTER + 20);
-			    cont.add(telefone, LEFT + 75, AFTER, PARENTSIZE + 80, PARENTSIZE + 6);
+			cont.add(lbTelefone, LEFT + 75, AFTER + 20);
+			cont.add(telefone, LEFT + 75, AFTER, PARENTSIZE + 80, PARENTSIZE + 6);
 		} catch (Exception e) {
 			MessageBox.showException(e, true);
 		}
@@ -222,62 +222,64 @@ public class Editar extends Container {
 			email.setForeColor(Color.WHITE);
 
 			cont.add(lbEmail, LEFT + 75, AFTER + 20);
-		    cont.add(email, LEFT + 75, AFTER, PARENTSIZE + 80, PARENTSIZE + 6);
+			cont.add(email, LEFT + 75, AFTER, PARENTSIZE + 80, PARENTSIZE + 6);
 		} catch (Exception e) {
 			MessageBox.showException(e, true);
 		}
-		
+
 		SetFields();
-		
+		SetComponentVisible(this.cliente.getTipo());
+
 		Button inserirButton = new Button("Atualizar", Button.BORDER_OUTLINED);
 		inserirButton.setFont(Fonts.latoBoldPlus6);
 		inserirButton.setBackColor(Colors.BLUE_BUTTONS);
-		inserirButton.setForeColor(Colors.WHITE); 
+		inserirButton.setForeColor(Colors.WHITE);
 		back.add(inserirButton, LEFT + 25, BOTTOM - 35);
-		
+
 		inserirButton.addPressListener(new PressListener() {
-			
+
 			@Override
 			public void controlPressed(ControlEvent e) {
-				
-				if(verificarCampos()) {
+
+				if (verificarCampos()) {
 					showMessage(dao.atualizarCliente(cliente));
 					MainWindow.getMainWindow().swap(new Inicial());
 				}
 			}
 		});
 	}
-	
+
 	private void SetFields() {
 		nome.setText(this.cliente.getNome());
 		telefone.setText(this.cliente.getTelefone());
 		email.setText(this.cliente.getEmail() == null ? "" : this.cliente.getEmail());
-		
-		if(this.cliente.getTipo() == TipoCliente.FISICO) {
-			tipoCb.setSelectedIndex(0);
+
+		if (this.cliente.getTipo() == TipoCliente.FISICO) {
+			tipoCb.setSelectedItem("Fisico");
 			cpf.setText(this.cliente.getCpfCnpj());
-		}else {
-			tipoCb.setSelectedIndex(1);
+		} else {
+			tipoCb.setSelectedItem("Juridico");
 			cnpj.setText(this.cliente.getCpfCnpj());
 		}
 	}
-	
+
 	private boolean verificarCampos() {
-		String msg = ""; 
-		
-		if(telefone.getTextWithoutMask().isEmpty() || telefone.getTextWithoutMask().length() != 11 || tryParseTelefone())
+		String msg = "";
+
+		if (telefone.getTextWithoutMask().isEmpty() || telefone.getTextWithoutMask().length() != 11
+				|| tryParseTelefone())
 			msg += "Telefone invalido\n";
-		
-		if(!msg.isEmpty()) {
+
+		if (!msg.isEmpty()) {
 			showMessage(msg);
 			return false;
-		}else {
+		} else {
 			this.cliente.setTelefone(telefone.getText());
-			this.cliente.setEmail(email.getText().isEmpty()?null:email.getText());
+			this.cliente.setEmail(email.getText().isEmpty() ? null : email.getText());
 			return true;
 		}
 	}
-	
+
 	@SuppressWarnings("unused")
 	private boolean tryParseTelefone() {
 		try {
@@ -288,13 +290,30 @@ public class Editar extends Container {
 			return false;
 		}
 	}
-	
+
+	public void SetComponentVisible(TipoCliente tipo) {
+		if (tipo == TipoCliente.FISICO) {
+
+			this.lbCpf.setVisible(true);
+			this.lbCnpj.setVisible(false);
+			this.cpf.setVisible(true);
+			this.cnpj.setVisible(false);
+			tipoCb.setSelectedItem("Fisico");
+		} else {
+			this.lbCpf.setVisible(false);
+			this.lbCnpj.setVisible(true);
+			this.cpf.setVisible(false);
+			this.cnpj.setVisible(true);
+			tipoCb.setSelectedItem("Juridico");
+		}
+	}
+
 	private void showMessage(String msg) {
 		MessageBox mb = new MessageBox("Info", msg, new String[] { "OK" });
 		mb.messageFont = Fonts.latoBoldPlus4;
 		mb.titleFont = Fonts.latoBoldPlus4;
 		mb.buttonsFont = Fonts.latoBoldPlus4;
-        mb.setRect(CENTER, CENTER, SCREENSIZE + 75, SCREENSIZE + 30);
+		mb.setRect(CENTER, CENTER, SCREENSIZE + 75, SCREENSIZE + 30);
 		mb.popup();
 	}
 }

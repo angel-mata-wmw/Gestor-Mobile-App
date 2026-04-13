@@ -9,6 +9,7 @@ import br.com.drky.gestor_app.dao.ClienteDAO;
 import br.com.drky.gestor_app.dto.CreateRequestClienteDTO;
 import br.com.drky.gestor_app.dto.RequestVerificacaoDTO;
 import br.com.drky.gestor_app.dto.UpdateRequestClienteDTO;
+import br.com.drky.gestor_app.enums.TipoCliente;
 import br.com.drky.gestor_app.exception.ConnectionErrorException;
 import br.com.drky.gestor_app.exception.NotElementsFoundException;
 import br.com.drky.gestor_app.model.Cliente;
@@ -131,147 +132,172 @@ public class ClienteService {
 		}
 	}
 
-	 public Integer sincronizarClientes() {
-	        try {
-	            excluirClientesSync();
-	            updateCreateClientesSync();
-	            return statusSync;
-	        } catch (ConnectionErrorException | NotElementsFoundException e) {
-	            return statusSync == 1 ? 1 : 2;
-	        }
-	    }
+	public Integer sincronizarClientes() {
+		try {
+			excluirClientesSync();
+			updateCreateClientesSync();
+			return statusSync;
+		} catch (ConnectionErrorException | NotElementsFoundException e) {
+			return statusSync == 1 ? 1 : 2;
+		}
+	}
 
-	 @SuppressWarnings({ "unchecked", "rawtypes" })
+	@SuppressWarnings({ "unchecked", "rawtypes" })
 	private String enviarRequisicao(String url, String metodo, String json) throws ConnectionErrorException {
-        HttpStream stream = null;
-        try {
-            HttpStream.Options options = new HttpStream.Options();
-            options.httpType = metodo; 
-            if (json != null && !json.isEmpty()) {
-                Hashtable headers = new Hashtable(5);
-                headers.put("Content-Type", "application/json");
-                options.postHeaders = (Hashtable) headers;  
-                options.data = json;            
-            }
-            stream = new HttpStream(new URI(url), options);
-            byte[] buf = new byte[4096];
-            int n = stream.readBytes(buf, 0, buf.length);
-            String responseBody = (n > 0) ? new String(buf, 0, n) : "";
-            System.out.println("URL: " + url);
-            System.out.println("Status: " + stream.responseCode);
-            System.out.println("Corpo: " + responseBody);
-            return responseBody;
-        } catch (IOException e) {
-            this.statusSync = 2;
-            throw new ConnectionErrorException("Erro ao tentar se-conectar ao servidor");
-        } finally {
-            if (stream != null) {
-                try { stream.close(); } catch (IOException e) { }
-            }
-        }
-    }
-	 
-    private int obterStatusCode(String url, String metodo, String json) throws ConnectionErrorException {
-        HttpStream stream = null;
-        try {
-            HttpStream.Options options = new HttpStream.Options();
-            options.httpType = metodo;
-            if (json != null && !json.isEmpty()) {
-            	Hashtable headers = new Hashtable(5);
-                headers.put("Content-Type", "application/json");
-                options.postHeaders = (Hashtable) headers;  
-                options.data = json;  
-            }
-            stream = new HttpStream(new URI(url), options);
-            byte[] buf = new byte[4096];
-            stream.readBytes(buf, 0, buf.length);
-            
-            int statusCode = stream.responseCode;
-            System.out.println("URL: " + url);
-            System.out.println("Metodo: " + metodo);
-            System.out.println("Status: " + statusCode);
-            return statusCode;
-        } catch (IOException e) {
-            this.statusSync = 2;
-            throw new ConnectionErrorException("Erro ao tentar se-conectar ao servidor");
-        } finally {
-            if (stream != null) {
-                try { stream.close(); } catch (IOException e) { }
-            }
-        }
-    }
-    private void updateCreateClientesSync() {
-        List<Cliente> clientes = dao.buscaTodosOsClientesNaoSincronizados();
-        List<Boolean> bools = new ArrayList<>();
-        if (clientes.size() <= 0) {
-            this.statusSync = 1;
-        }
-        for (Cliente c : clientes) {
-            String json = new RequestVerificacaoDTO(c.getTipo().toString(), c.getCpfCnpj()).toJson();
-            String responseBody = enviarRequisicao(
-                "http://localhost:8080/clientes/verificar",
-                HttpStream.POST,
-                json
-            );
-            bools.add(Boolean.valueOf(responseBody));
-        }
-        for (int i = 0; i < bools.size(); i++) {
-            String json;
-            String metodo;
-            String url;
-            if (bools.get(i)) {
-                json = new UpdateRequestClienteDTO(
-                    clientes.get(i).getTelefone(),
-                    clientes.get(i).getEmail()
-                ).toJson();
-                metodo = HttpStream.PUT;
-                url = "http://localhost:8080/clientes/" + clientes.get(i).getCodigo();
-            } else {
-                json = new CreateRequestClienteDTO(clientes.get(i)).toJson();
-                metodo = HttpStream.POST;
-                url = "http://localhost:8080/clientes";
-            }
-            int statusCode = obterStatusCode(url, metodo, json);
-            if (statusCode == 200) {
-                statusSync = 0;
-                dao.atualizarStatusSincronizacaoCliente(clientes.get(i).getCodigo());
-            }
-        }
-    }
-    private void excluirClientesSync() {
-        List<Cliente> clientes = dao.buscaTodosOsClientesExcluidos();
-        List<Boolean> bools = new ArrayList<>();
-        if (clientes.size() <= 0) {
-            this.statusSync = 1;
-        }
-        for (Cliente c : clientes) {
-            String json = new RequestVerificacaoDTO(c.getTipo().toString(), c.getCpfCnpj()).toJson();
-            String responseBody = enviarRequisicao(
-                "http://localhost:8080/clientes/verificar",
-                HttpStream.POST,
-                json
-            );
-            bools.add(Boolean.valueOf(responseBody));
-        }
-        for (int i = 0; i < bools.size(); i++) {
-            if (bools.get(i)) {
-                int statusCode = obterStatusCode(
-                    "http://localhost:8080/clientes/" + clientes.get(i).getCodigo(),
-                    HttpStream.DELETE,
-                    null
-                );
-                if (statusCode == 200) {
-                    statusSync = 0;
-                    dao.excluirCliente(clientes.get(i).getCodigo());
-                }
-            }
-        }
-    }
+		HttpStream stream = null;
+		try {
+			HttpStream.Options options = new HttpStream.Options();
+			options.httpType = metodo;
+			if (json != null && !json.isEmpty()) {
+				Hashtable headers = new Hashtable(5);
+				headers.put("Content-Type", "application/json");
+				options.postHeaders = (Hashtable) headers;
+				options.data = json;
+			}
+			stream = new HttpStream(new URI(url), options);
+			byte[] buf = new byte[4096];
+			int n = stream.readBytes(buf, 0, buf.length);
+			String responseBody = (n > 0) ? new String(buf, 0, n) : "";
+			System.out.println("URL: " + url);
+			System.out.println("Status: " + stream.responseCode);
+			System.out.println("Corpo: " + responseBody);
+			return responseBody;
+		} catch (IOException e) {
+			this.statusSync = 2;
+			throw new ConnectionErrorException("Erro ao tentar se-conectar ao servidor");
+		} finally {
+			if (stream != null) {
+				try {
+					stream.close();
+				} catch (IOException e) {
+				}
+			}
+		}
+	}
+
+	private int obterStatusCode(String url, String metodo, String json) throws ConnectionErrorException {
+		HttpStream stream = null;
+		try {
+			HttpStream.Options options = new HttpStream.Options();
+			options.httpType = metodo;
+			if (json != null && !json.isEmpty()) {
+				Hashtable headers = new Hashtable(5);
+				headers.put("Content-Type", "application/json");
+				options.postHeaders = (Hashtable) headers;
+				options.data = json;
+			}
+			stream = new HttpStream(new URI(url), options);
+			byte[] buf = new byte[4096];
+			stream.readBytes(buf, 0, buf.length);
+
+			int statusCode = stream.responseCode;
+			System.out.println("URL: " + url);
+			System.out.println("Metodo: " + metodo);
+			System.out.println("Status: " + statusCode);
+			return statusCode;
+		} catch (IOException e) {
+			this.statusSync = 2;
+			throw new ConnectionErrorException("Erro ao tentar se-conectar ao servidor");
+		} finally {
+			if (stream != null) {
+				try {
+					stream.close();
+				} catch (IOException e) {
+				}
+			}
+		}
+	}
+
+	public List<Integer> getCodigosDeClientesInconsistentes() {
+		List<Cliente> clientes = dao.buscaTodosOsClientesNaoSincronizados();
+		List<Integer> codigos = new ArrayList<>();
+
+		for (Cliente c : clientes) {
+			if (c.getTipo() == TipoCliente.FISICO) {
+				if (!verificarCPF(c.getCpfCnpj())) {
+					codigos.add(c.getCodigo());
+				}
+			} else {
+				if (!verificarCNPJ(c.getCpfCnpj())) {
+					statusSync = 3;
+					codigos.add(c.getCodigo());
+				}
+			}
+		}
+		return codigos;
+	}
+
+	private void updateCreateClientesSync() {
+		List<Cliente> clientes = dao.buscaTodosOsClientesNaoSincronizados();
+
+		for (Cliente c : clientes) {
+			if (c.getTipo() == TipoCliente.FISICO) {
+				if (!verificarCPF(c.getCpfCnpj())) {
+					statusSync = 3;
+					return;
+				}
+			} else {
+				if (!verificarCNPJ(c.getCpfCnpj())) {
+					statusSync = 3;
+					return;
+				}
+			}
+		}
+
+		List<Boolean> bools = new ArrayList<>();
+		if (clientes.size() <= 0) {
+			this.statusSync = 1;
+		}
+		for (Cliente c : clientes) {
+			String json = new RequestVerificacaoDTO(c.getTipo().toString(), c.getCpfCnpj()).toJson();
+			String responseBody = enviarRequisicao("http://localhost:8080/clientes/verificar", HttpStream.POST, json);
+			bools.add(Boolean.valueOf(responseBody));
+		}
+		for (int i = 0; i < bools.size(); i++) {
+			String json;
+			String metodo;
+			String url;
+			if (bools.get(i)) {
+				json = new UpdateRequestClienteDTO(clientes.get(i).getTelefone(), clientes.get(i).getEmail()).toJson();
+				metodo = HttpStream.PUT;
+				url = "http://localhost:8080/clientes/" + clientes.get(i).getCodigo();
+			} else {
+				json = new CreateRequestClienteDTO(clientes.get(i)).toJson();
+				metodo = HttpStream.POST;
+				url = "http://localhost:8080/clientes";
+			}
+			int statusCode = obterStatusCode(url, metodo, json);
+			if (statusCode == 200) {
+				statusSync = 0;
+				dao.atualizarStatusSincronizacaoCliente(clientes.get(i).getCodigo());
+			}
+		}
+	}
+
+	private void excluirClientesSync() {
+		List<Cliente> clientes = dao.buscaTodosOsClientesExcluidos();
+		List<Boolean> bools = new ArrayList<>();
+		if (clientes.size() <= 0) {
+			this.statusSync = 1;
+		}
+		for (Cliente c : clientes) {
+			String json = new RequestVerificacaoDTO(c.getTipo().toString(), c.getCpfCnpj()).toJson();
+			String responseBody = enviarRequisicao("http://localhost:8080/clientes/verificar", HttpStream.POST, json);
+			bools.add(Boolean.valueOf(responseBody));
+		}
+		for (int i = 0; i < bools.size(); i++) {
+			if (bools.get(i)) {
+				int statusCode = obterStatusCode("http://localhost:8080/clientes/" + clientes.get(i).getCodigo(),
+						HttpStream.DELETE, null);
+				if (statusCode == 200) {
+					statusSync = 0;
+					dao.excluirCliente(clientes.get(i).getCodigo());
+				}
+			}
+		}
+	}
 }
-	
-	
-	
-	
+
 //	public Integer sincronizarClientes() {
 //		setHttpClient();
 //		try {

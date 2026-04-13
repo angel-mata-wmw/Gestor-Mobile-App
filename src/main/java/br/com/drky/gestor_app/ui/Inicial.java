@@ -93,12 +93,16 @@ public class Inicial extends Container {
 								MessageBox mb = new MessageBox("Info",
 										status == 0 ? "Clientes sincronizados com sucesso!!"
 												: status == 1 ? "Todos os registros estão sincronizados"
-														: "Servidor indisponivel no momento");
+														: status == 3
+																? "Clientes com dados inconsistentes para sincronização"
+																: "Servidor indisponivel no momento");
 								mb.messageFont = Fonts.latoBoldPlus4;
 								mb.titleFont = Fonts.latoBoldPlus4;
 								mb.buttonsFont = Fonts.latoBoldPlus4;
 								mb.setRect(CENTER, CENTER, SCREENSIZE + 75, SCREENSIZE + 30);
 								mb.popup();
+
+								showCodigos(status);
 								if (status == 0)
 									refreshGrid();
 
@@ -233,6 +237,24 @@ public class Inicial extends Container {
 		list.add(grid, LEFT + GAP, TOP + GAP, FILL - GAP, FILL - GAP);
 
 		refreshGrid();
+	}
+
+	private void showCodigos(Integer status) {
+		MessageBox mb;
+		if (status == 3) {
+
+			String codigos = "";
+			for (Integer i : service.getCodigosDeClientesInconsistentes()) {
+				codigos += "[" + i.toString() + "]";
+			}
+
+			mb = new MessageBox("Info", "Codigos: " + codigos);
+			mb.messageFont = Fonts.latoBoldPlus4;
+			mb.titleFont = Fonts.latoBoldPlus4;
+			mb.buttonsFont = Fonts.latoBoldPlus4;
+			mb.setRect(CENTER, CENTER, SCREENSIZE + 75, SCREENSIZE + 30);
+			mb.popup();
+		}
 	}
 
 	private void refreshGrid() {
